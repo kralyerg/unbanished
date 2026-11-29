@@ -125,18 +125,30 @@ OpenBA's own renderer and may not exist in Un-Banished at all.
 
 ## Saves
 
-- **Retail saves** already load and re-write byte for byte.
+- **Retail saves** load and are written back byte for byte.
 - **OpenBA's save tail** (the `EXTS` chunk after the last retail record in block 1, see
-  Banished-Interop-Spec `docs/saves/save-tail-v2.md`) is ignored today and dropped on the next
-  save. Stage 1: read it, keep it through load and re-save, and stop its `ext:<id>` entries in
-  block 0 from triggering the "mods missing" dialog (`apps/game/src/ui/save_dialog/files.rs`).
-- Later stages read the records the fork understands and keep the rest untouched, so a town can
-  go between OpenBA and the fork without losing what the other one wrote.
+  Banished-Interop-Spec `docs/saves/save-tail-v2.md`) is read, checked (length and CRC-32) and kept
+  with the loaded state (`GameState::tail`, `crates/formats/src/save_tail.rs`). Stage 1 is built.
+- **What happens to each extension on load and save** is decided by `crates/sim/src/save_tail.rs`:
+
+| Disposition | Which extensions | On loading | On saving |
+|---|---|---|---|
+| Keep | Only hold what the player set: restricted foods, item priority, item limits, trader request, storage filter, tool names, family tree, map overlays | No question | The record is written back as it was (inert until the feature is built) |
+| Ignore | No effect on play here: pathfinding and animation speed work, camera, higher limits, river channels, terrain editor, screenshots, renamed mods | No question | Left out |
+| Warn | Changes how the town plays and is not built yet (walk on ice, recipe skip, boat lane), or is not known (such as extra flags and limits) | The original's "mods missing" question for that entry | Left out, so the save does not claim rules the game did not apply |
+
+  Host records (the toolbar window and so on) travel beside any kept record. A save that keeps
+  nothing is written exactly as the original writes it. When a feature is built, its id moves to
+  Keep (or leaves the list, as a built-in change needs no record).
+- **Deviation from the interop spec:** a reader that does not know an extension must refuse the
+  town. Here the player is asked, as for a missing mod, and may go on.
+- **Checked on a real OpenBA autosave:** 25 extension records in a 937 KB tail, read, and written
+  back byte for byte. Retail saves are unchanged.
 
 ## Order of work
 
 0. **This page, and a shared list of what the fork keeps.** (done: this draft)
-1. **Save tail: read, keep, write.** Small. Makes OpenBA saves load without data loss.
+1. **Save tail: read, keep, write.** Done (see Saves).
 2. **The 15 simulation fixes** in the table above, one at a time, each with a test.
 3. **The built-in changes** (`walk_on_ice`, `recipe_skip`, `boat_lane`) and the small per-town flag set.
 4. **Notices, saves and mods fixes.**

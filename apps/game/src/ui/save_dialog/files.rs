@@ -67,6 +67,9 @@ impl SaveLoadDialog {
             .skip(next)
             // Deviation: a rule hook's entry is not a mod (`unbanished_sim::hooks`).
             .filter(|(_, m)| !unbanished_sim::hooks::is_saved_hook(m))
+            // Deviation: an extension's entry (`ext:<id>`, from OpenBA) is asked about only when the
+            // extension changes how the town plays (`unbanished_sim::save_tail`).
+            .filter(|(_, m)| !unbanished_sim::save_tail::is_quiet_entry(m))
             .find_map(|(i, m)| Some((i, m, mods.check(m))).filter(|c| c.2 != 0));
         if let Some((i, m, check)) = found {
             let dialog = match check {

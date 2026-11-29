@@ -101,6 +101,9 @@ impl GameplayLoop {
         }
         self.sim
             .write_state(&mut crate::ui::strings::UiStrings(&mut ui.res), &mut g);
+        // Deviation: a loaded save's tail (OpenBA's extension state) is written back only for
+        // the extensions that hold what the player set (`unbanished_sim::save_tail`).
+        g.tail = unbanished_sim::save_tail::keep(&g.tail);
         Some(g)
     }
 
@@ -134,6 +137,13 @@ impl GameplayLoop {
         };
         metadata.name = name.unwrap_or(&self.params.town_name).to_string();
         metadata.mods = mods.saved();
+        let loaded_mods = self
+            .saved
+            .as_ref()
+            .map_or(&[][..], |s| &s.metadata.mods[..]);
+        metadata
+            .mods
+            .extend(unbanished_sim::save_tail::kept_entries(loaded_mods, &g.tail).cloned());
         // Deviation: a game with rule hooks lists them among its mods (`Hooks/NAME.wasm`).
         metadata
             .mods

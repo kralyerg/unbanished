@@ -19,6 +19,7 @@ pub mod picking;
 pub mod pkg;
 pub mod registry;
 pub mod save;
+pub mod save_tail;
 pub mod savegame;
 pub mod savegame_schema;
 pub mod scenario;

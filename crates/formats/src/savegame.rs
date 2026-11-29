@@ -94,6 +94,9 @@ pub struct GameState {
     pub version: u32,
     /// The strings were written as UTF-16 (2015 builds) rather than 8-bit.
     pub wide_strings: bool,
+    /// The bytes after the last record of the stream: the original ignores them, and another
+    /// engine's save tail rides there (`crate::save_tail`). Empty in a save from the original.
+    pub tail: Vec<u8>,
     /// `InternalFactory::ResetPersistState`'s block, as written.
     pub persist_state: Vec<u8>,
     /// The entity manager block's version.
@@ -246,6 +249,7 @@ impl GameState {
             d.ops_into(&managers(version), 0, &mut g.managers)?;
             Ok(())
         })?;
+        g.tail = state[d.r.pos()..].to_vec();
         g.objects = d.objects;
         g.wide_strings = d.r.wide_seen;
         Ok(g)
@@ -338,6 +342,7 @@ impl GameState {
         e.game_map(&self.map)?;
         e.ops(&managers(self.version), 0, &self.managers)?;
         e.w.end_block(at);
+        e.w.bytes(&self.tail);
         Ok(e.w.data)
     }
 }
