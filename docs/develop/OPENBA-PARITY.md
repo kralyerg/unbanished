@@ -75,14 +75,14 @@ are OpenBA's `docs/retail_bugs.md`.
 |---|---|
 | 3 | A tavern visit can count the wrong good as consumed (**not in the port**: `people/happiness.rs` takes the material before subtracting) |
 | 6 | The employment allocator rates a never-measured commute as free |
-| 11 | A crop field stays in the planting state when its last slots cannot be planted |
+| 11 | A crop field stays in the planting state when its last slots cannot be planted (**done for slots with no walkable neighbor**: `production/farm/planting.rs`; the all-done trigger and a slot only some farmers cannot reach are not handled; unit-tested only) |
 | 14 | Ties in the job and house allocators follow memory addresses |
 | 17 | A building with no absorb component, placed over resources, never finishes while storage is full |
 | 18 | A synchronous path query waits for every citizen search queued before it |
 | 19 | A citizen who reaches another land zone over water or mountain cannot walk back, and starves |
 | 20 | The Firefighter achievement asks for 20 wells and is awarded at 40 (**done**: `crates/sim/src/achievements.rs`) |
-| 21 | Selecting a crop field, orchard or pasture crashes when the town names a crop it cannot find |
-| 22 | Nomads whose walk to the town hall fails count as arrived and become citizens where they are stuck |
+| 21 | Selecting a crop field, orchard or pasture crashes when the town names a crop it cannot find (**not in the port**: start and load both skip an entry that does not resolve) |
+| 22 | Nomads whose walk to the town hall fails count as arrived and become citizens where they are stuck (**done**: `people/immigration/nomads.rs`; unit-tested only) |
 | 24 | A trading post on auto-trade gives the merchant whole stacks of goods he does not buy |
 | 25 | A production worker hauls an input to a nearly full workplace, is refused, and carries it back |
 | 26 | A cancelled building site loses most of its delivered materials (**done**, checked only by unit test of the ring geometry: no game data on this machine to run a cancelled site) |

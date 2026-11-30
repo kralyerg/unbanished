@@ -18,6 +18,8 @@ impl Sim<'_, '_> {
         let from = self.citizen_cell(c);
         let count = pa.need.len() as i32;
         let mut nothing = true;
+        // Slots still to plant, and those of them with no walkable cell beside them.
+        let (mut wanted, mut blocked) = (0, 0);
         let mut i = 0;
         while i < count {
             let pa = match &work.kind {
@@ -28,6 +30,7 @@ impl Sim<'_, '_> {
                 i += 1;
                 continue;
             }
+            wanted += 1;
             nothing = false;
             if pa.claims.contains_key(&i) {
                 i += 1;
@@ -43,6 +46,8 @@ impl Sim<'_, '_> {
             };
             let Some(nb) = nearest_neighbour(self.size, &self.cells.types, cell_i, from, 0xe0f)
             else {
+                // No walkable cell beside the slot, for anyone: it will never be planted.
+                blocked += 1;
                 i += 1;
                 continue;
             };
@@ -69,6 +74,12 @@ impl Sim<'_, '_> {
                 }
             }
             return 2;
+        }
+        // Deviation (OpenBA §11): the original counts a slot nobody can reach as still to plant, so
+        // planting never ends and the field is never tended or harvested. With the fixes on, planting
+        // ends once every slot left is of that kind.
+        if blocked_only(crate::fixes::retail(), wanted, blocked) {
+            nothing = true;
         }
         if nothing {
             let idle = matches!(&work.kind, WorkKind::PlantArea(pa) if pa.claims.is_empty());
@@ -213,5 +224,27 @@ impl Sim<'_, '_> {
         let walk = MoveTo::new(stand, 3, 0, WALKABLE, 0, -1.0, self.rng);
         self.push(c, Action::move_to(walk));
         self.push(c, Action::ShowTool(3));
+    }
+}
+
+/// Is every slot left to plant one with no walkable cell beside it (and there is at least one)?
+/// Never in a retail run.
+fn blocked_only(retail: bool, wanted: i32, blocked: i32) -> bool {
+    !retail && 0 < wanted && blocked == wanted
+}
+
+#[cfg(test)]
+mod planting_tests {
+    use super::blocked_only;
+
+    #[test]
+    fn planting_ends_when_only_unreachable_slots_are_left() {
+        assert!(blocked_only(false, 3, 3));
+        assert!(!blocked_only(false, 3, 2), "one slot can still be planted");
+        assert!(
+            !blocked_only(false, 0, 0),
+            "nothing left is the original's own end"
+        );
+        assert!(!blocked_only(true, 3, 3), "a retail run keeps the original");
     }
 }

@@ -68,6 +68,7 @@ impl Sim<'_, '_> {
                 target,
                 timer: 0,
                 variant,
+                retried: false,
             },
         );
         self.nomad_walk(id, target);
@@ -123,6 +124,25 @@ impl Sim<'_, '_> {
                 0 => match nomad.town_hall.filter(|t| self.sites.contains_key(t)) {
                     None => self.remove_nomad(id),
                     Some(t) => {
+                        match arrival(
+                            crate::fixes::retail(),
+                            self.cell_distance(nomad.character.position, nomad.target),
+                            nomad.retried,
+                        ) {
+                            Arrival::Arrived => {}
+                            Arrival::TryAgain => {
+                                let target = nomad.target;
+                                if let Some(n) = self.wildlife.nomads.get_mut(&id) {
+                                    n.retried = true;
+                                }
+                                self.nomad_walk(id, target);
+                                continue;
+                            }
+                            Arrival::Leave => {
+                                self.nomad_gives_up(id, t);
+                                continue;
+                            }
+                        }
                         self.immigration_message(t, 6);
                         if let Some(n) = self.wildlife.nomads.get_mut(&id) {
                             n.state = 1;
@@ -190,5 +210,82 @@ impl Sim<'_, '_> {
             (1, 0) => self.remove_nomad(id),
             _ => {}
         }
+    }
+}
+
+/// How far from where it waits a nomad may be and still count as arrived, in cells.
+const ARRIVED_WITHIN: i32 = 4;
+
+/// What an idle nomad that was walking to the town hall does next.
+#[derive(Debug, PartialEq, Eq)]
+enum Arrival {
+    /// It counts as arrived: it tells the town hall.
+    Arrived,
+    /// It is far from where it waits (its walk failed): it walks there once more.
+    TryAgain,
+    /// Still far after a second walk: it leaves the group and goes back where it came from.
+    Leave,
+}
+
+/// The original counts a nomad as arrived whenever it is idle, wherever it stands, so a band
+/// whose walk failed (behind a river) is let in where it is stranded and starves. With the fixes
+/// on, arriving means being within [`ARRIVED_WITHIN`] cells of the waiting place.
+///
+/// Deviation: not in the original. See docs/develop/OPENBA-PARITY.md (§22).
+fn arrival(retail: bool, distance: i32, retried: bool) -> Arrival {
+    if retail || distance <= ARRIVED_WITHIN {
+        Arrival::Arrived
+    } else if !retried {
+        Arrival::TryAgain
+    } else {
+        Arrival::Leave
+    }
+}
+
+impl Sim<'_, '_> {
+    /// The larger of the two cell distances along the axes between two places.
+    fn cell_distance(&self, a: [f32; 3], b: [f32; 3]) -> i32 {
+        let n = self.size as i32;
+        let (ca, cb) = (self.cell_of(a), self.cell_of(b));
+        ((ca % n) - (cb % n)).abs().max(((ca / n) - (cb / n)).abs())
+    }
+
+    /// A nomad that cannot reach the town hall leaves the band: the hall forgets it, it walks
+    /// back where it came from, and the hall goes on with those left (to the answer when they have
+    /// all arrived, back to idle when none is left).
+    fn nomad_gives_up(&mut self, id: usize, hall: usize) {
+        self.nomad_message(id, 1);
+        let Some(i) = self.immigration(hall) else {
+            return;
+        };
+        i.nomads.retain(|&n| n != id);
+        let (left, arrived) = (i.nomads.len() as i32, i.arrived);
+        if self.machine(hall).state != 0x10 {
+            return;
+        }
+        if left == 0 {
+            self.machine(hall).request(2);
+        } else if left <= arrived {
+            self.machine(hall).request(0x11);
+        }
+    }
+}
+
+#[cfg(test)]
+mod arrival_tests {
+    use super::{arrival, Arrival};
+
+    #[test]
+    fn a_nomad_must_be_near_where_it_waits() {
+        assert_eq!(arrival(false, 0, false), Arrival::Arrived);
+        assert_eq!(arrival(false, 4, true), Arrival::Arrived);
+        assert_eq!(arrival(false, 40, false), Arrival::TryAgain);
+        assert_eq!(arrival(false, 40, true), Arrival::Leave);
+    }
+
+    #[test]
+    fn a_retail_run_counts_it_as_arrived_anywhere() {
+        assert_eq!(arrival(true, 140, false), Arrival::Arrived);
+        assert_eq!(arrival(true, 140, true), Arrival::Arrived);
     }
 }

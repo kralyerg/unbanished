@@ -104,6 +104,9 @@ pub struct Nomad {
     pub timer: i64,
     /// The model variant: 0 men, 1 women.
     pub variant: usize,
+    /// Fix (not in the original, not saved): it was idle away from where it waits and was sent
+    /// there once more.
+    pub retried: bool,
 }
 
 impl Sim<'_, '_> {
