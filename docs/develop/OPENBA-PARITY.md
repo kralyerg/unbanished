@@ -85,7 +85,7 @@ are OpenBA's `docs/retail_bugs.md`.
 | 22 | Nomads whose walk to the town hall fails count as arrived and become citizens where they are stuck |
 | 24 | A trading post on auto-trade gives the merchant whole stacks of goods he does not buy |
 | 25 | A production worker hauls an input to a nearly full workplace, is refused, and carries it back |
-| 26 | A cancelled building site loses most of its delivered materials |
+| 26 | A cancelled building site loses most of its delivered materials (**done**, checked only by unit test of the ring geometry: no game data on this machine to run a cancelled site) |
 | 34 | "Increase priority" ranks behind earlier priorities after a save is loaded |
 | 36 | Who acts first, and some choices between equals, follow memory addresses (off by default in OpenBA) |
 

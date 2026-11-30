@@ -423,6 +423,73 @@ impl Sim<'_, '_> {
                     break;
                 }
             }
+            // Deviation: the original drops what the footprint could not take (the site's own
+            // stamp blocks most of its cells). With the fixes on, it goes out around the site.
+            if 0 < left && !crate::fixes::retail() {
+                self.lay_around(pile, material, (x, y, w, h), left);
+            }
         }
+    }
+
+    /// Lay `left` of `material` as piles on free flat ground just outside the rectangle
+    /// (`x`, `y`, `w`, `h`), each at most `100 / size`, as a citizen's dropped load is laid.
+    /// What no cell within six of the rectangle's edge can take is lost, as in the original.
+    fn lay_around(
+        &mut self,
+        pile: usize,
+        material: usize,
+        (x, y, w, h): (i32, i32, i32, i32),
+        mut left: i32,
+    ) {
+        let n = self.size as i32;
+        let ring = ring_around((x, y, w, h), n);
+        while 0 < left {
+            let Some(at) = ring
+                .iter()
+                .find_map(|&(cx, cy)| self.free_flat_cell(cy * n + cx))
+            else {
+                return;
+            };
+            let amount = left.min(100 / self.materials[material].size.max(1));
+            let yaw = self.rng.rand_tol(2) as f32 * QUARTER;
+            self.spawn_pile(pile, (at % n, at / n), amount, yaw, None);
+            left -= amount;
+        }
+    }
+}
+
+/// The cells in the one-cell ring outside the rectangle (`x`, `y`, `w`, `h`), on a map `n` wide.
+fn ring_around((x, y, w, h): (i32, i32, i32, i32), n: i32) -> Vec<(i32, i32)> {
+    (x - 1..=x + w)
+        .flat_map(|cx| [(cx, y - 1), (cx, y + h)])
+        .chain((y..y + h).flat_map(|cy| [(x - 1, cy), (x + w, cy)]))
+        .filter(|&(cx, cy)| 0 <= cx && 0 <= cy && cx < n && cy < n)
+        .collect()
+}
+
+#[cfg(test)]
+mod ring_tests {
+    use super::ring_around;
+
+    #[test]
+    fn the_ring_surrounds_the_rectangle_once() {
+        let ring = ring_around((10, 20, 3, 2), 100);
+        assert_eq!(ring.len(), 2 * (3 + 2) + 4);
+        for &(cx, cy) in &ring {
+            let inside = (10..13).contains(&cx) && (20..22).contains(&cy);
+            assert!(!inside, "{cx},{cy} is in the rectangle");
+            assert!((9..=13).contains(&cx) && (19..=22).contains(&cy));
+        }
+        let mut unique = ring.clone();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(unique.len(), ring.len());
+    }
+
+    #[test]
+    fn the_ring_stops_at_the_map_edge() {
+        let ring = ring_around((0, 0, 2, 2), 50);
+        assert_eq!(ring.len(), 5);
+        assert!(ring.iter().all(|&(x, y)| x >= 0 && y >= 0));
     }
 }

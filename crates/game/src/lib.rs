@@ -15,6 +15,7 @@ pub mod chance;
 pub mod commerce;
 pub mod disasters;
 pub mod events;
+pub mod fixes;
 pub mod nature;
 pub mod people;
 pub mod production;
