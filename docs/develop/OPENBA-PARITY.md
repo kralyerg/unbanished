@@ -73,7 +73,7 @@ are OpenBA's `docs/retail_bugs.md`.
 
 | § | Bug |
 |---|---|
-| 3 | A tavern visit can count the wrong good as consumed |
+| 3 | A tavern visit can count the wrong good as consumed (**not in the port**: `people/happiness.rs` takes the material before subtracting) |
 | 6 | The employment allocator rates a never-measured commute as free |
 | 11 | A crop field stays in the planting state when its last slots cannot be planted |
 | 14 | Ties in the job and house allocators follow memory addresses |
@@ -86,7 +86,7 @@ are OpenBA's `docs/retail_bugs.md`.
 | 24 | A trading post on auto-trade gives the merchant whole stacks of goods he does not buy |
 | 25 | A production worker hauls an input to a nearly full workplace, is refused, and carries it back |
 | 26 | A cancelled building site loses most of its delivered materials (**done**, checked only by unit test of the ring geometry: no game data on this machine to run a cancelled site) |
-| 34 | "Increase priority" ranks behind earlier priorities after a save is loaded |
+| 34 | "Increase priority" ranks behind earlier priorities after a save is loaded (**not in the port**: the index is rebuilt from each job's key; pinned by a test) |
 | 36 | Who acts first, and some choices between equals, follow memory addresses (off by default in OpenBA) |
 
 **Notices, saves and mods**

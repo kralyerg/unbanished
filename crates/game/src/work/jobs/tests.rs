@@ -114,3 +114,28 @@ fn no_list_draws_nothing() {
     assert!(!jobs.assign_emergency(0, &mut h));
     assert_eq!(h.rng.rand(), Random::new(7).rand());
 }
+
+/// After a load, "increase priority" still ranks a job ahead of every job prioritized before the
+/// save (OpenBA's retail_bugs §34: the original rebuilds this index only for older saves). Here
+/// the index is rebuilt from each job's own saved key, so the bug does not occur.
+#[test]
+fn a_priority_after_a_load_ranks_ahead_of_the_saved_ones() {
+    let mut jobs = Jobs::default();
+    let mut a = Work::new(5, 10, 0, WorkKind::Test(0));
+    let mut b = Work::new(6, 20, 0, WorkKind::Test(0));
+    let mut c = Work::new(7, 30, 0, WorkKind::Test(0));
+    (a.id, a.priority) = (1, -2);
+    (b.id, b.priority) = (2, 4);
+    (c.id, c.priority) = (3, 9);
+    jobs.restore(
+        4,
+        10,
+        0,
+        [(a, vec![13]), (b, vec![13]), (c, vec![13])],
+        &[0],
+    );
+    jobs.prioritize(3);
+    assert_eq!(jobs.works[&3].priority, -3, "ahead of the saved -2");
+    jobs.prioritize(2);
+    assert_eq!(jobs.works[&2].priority, -4);
+}
