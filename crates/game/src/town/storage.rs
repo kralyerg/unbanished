@@ -45,8 +45,24 @@ impl Sim<'_, '_> {
         }
         let from = self.citizen_cell(c);
         let cell = work.cell;
-        if !self.any_storage_fits(pile.material, pile.count) {
-            return 1;
+        let fits = self.any_storage_fits(pile.material, pile.count);
+        if !fits {
+            // Deviation: a pile in the footprint of a building site that holds only piles, which no
+            // store takes, is carried out of the footprint (see `carries_out`).
+            let outside = if crate::fixes::retail() {
+                None
+            } else {
+                self.stuck_site_around(cell)
+                    .and_then(|site| self.carry_out_cell(site))
+            };
+            return match outside {
+                Some(target)
+                    if super::clearing::carries_out(crate::fixes::retail(), fits, true) =>
+                {
+                    self.carry_out_pile(work, c, e, target, time)
+                }
+                _ => 1,
+            };
         }
         let Some(nb) = nearest_neighbour(self.size, &self.cells.types, cell, from, 0xe07) else {
             return 1;
@@ -126,6 +142,55 @@ impl Sim<'_, '_> {
         } else {
             2
         }
+    }
+
+    /// Carry the pile `e` to `target`, a free cell outside its building site, and set it down
+    /// there: the pickup walk and pick-up as for any pile, then a walk with the load and the
+    /// drop-off's last step (no store takes it, so it goes on the ground).
+    ///
+    /// Deviation: see [`carries_out`](super::clearing::carries_out).
+    fn carry_out_pile(
+        &mut self,
+        work: &mut Work,
+        c: usize,
+        e: usize,
+        target: i32,
+        time: i64,
+    ) -> u8 {
+        let from = self.citizen_cell(c);
+        let cell = work.cell;
+        let Some(nb) = nearest_neighbour(self.size, &self.cells.types, cell, from, 0xe07) else {
+            return 1;
+        };
+        if !self.reachable(nb, from) || !self.reachable(target, from) {
+            return 1;
+        }
+        if !self.patience(work, c, nb, from, time) {
+            return 0;
+        }
+        let id = work.id;
+        self.clear_citizen(c, Some(&mut *work));
+        // Run in reverse: pick up, walk out with the load, set it down.
+        self.push(
+            c,
+            Action::DropOff {
+                storage: usize::MAX,
+                material: usize::MAX,
+                count: -1,
+                redirect: true,
+            },
+        );
+        let mask = WALKABLE | crate::pathfind::bit(self.cells.types[target as usize]);
+        let m = MoveTo::new(self.ground_at(target), 4, 0, mask, 0, -1.0, self.rng);
+        self.push(c, Action::move_to(m));
+        let point = self.ground_at(nb);
+        self.pickup_sequence(c, None, id, e, point, cell);
+        if let Some(p) = self.piles.get_mut(&e) {
+            p.state = 1;
+            p.claimer = Some(c);
+        }
+        self.took_job(c, work);
+        2
     }
 
     /// `FUN_140092a60` from a cell (`put` finds a storage that takes the units).

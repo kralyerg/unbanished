@@ -77,7 +77,7 @@ are OpenBA's `docs/retail_bugs.md`.
 | 6 | The employment allocator rates a never-measured commute as free (**done**: `behaviour/commute/jobs.rs`; unit-tested only) |
 | 11 | A crop field stays in the planting state when its last slots cannot be planted (**done for slots with no walkable neighbor**: `production/farm/planting.rs`; the all-done trigger and a slot only some farmers cannot reach are not handled; unit-tested only) |
 | 14 | Ties in the job and house allocators follow memory addresses (**not in the port**: the allocator keys its sets by index, in `BTreeSet`/`BTreeMap`) |
-| 17 | A building with no absorb component, placed over resources, never finishes while storage is full |
+| 17 | A building with no absorb component, placed over resources, never finishes while storage is full (**done**: `town/storage.rs`, `town/clearing.rs`; a citizen carries a pile no store takes out of a site whose footprint holds only piles; unit-tested at the decision level only, the full scenario was not run) |
 | 18 | A synchronous path query waits for every citizen search queued before it (**not in the port**: no pathfinder thread or command queue) |
 | 19 | A citizen who reaches another land zone over water or mountain cannot walk back, and starves |
 | 20 | The Firefighter achievement asks for 20 wells and is awarded at 40 (**done**: `crates/sim/src/achievements.rs`) |

@@ -459,7 +459,7 @@ impl Sim<'_, '_> {
 }
 
 /// The cells in the one-cell ring outside the rectangle (`x`, `y`, `w`, `h`), on a map `n` wide.
-fn ring_around((x, y, w, h): (i32, i32, i32, i32), n: i32) -> Vec<(i32, i32)> {
+pub(crate) fn ring_around((x, y, w, h): (i32, i32, i32, i32), n: i32) -> Vec<(i32, i32)> {
     (x - 1..=x + w)
         .flat_map(|cx| [(cx, y - 1), (cx, y + h)])
         .chain((y..y + h).flat_map(|cy| [(x - 1, cy), (x + w, cy)]))

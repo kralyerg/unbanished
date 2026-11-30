@@ -71,6 +71,42 @@ impl Sim<'_, '_> {
         clear_remaining(&self.cells.objects, self.size as i32, &self.placed[e], e)
     }
 
+    /// The building site, still clearing, whose footprint holds `cell` and holds nothing but loose
+    /// piles.
+    ///
+    /// Deviation: the original has no such notion. See [`Sim::carry_out_pile`].
+    pub(super) fn stuck_site_around(&self, cell: i32) -> Option<usize> {
+        let n = self.size as i32;
+        let (cx, cy) = (cell % n, cell / n);
+        for (&e, s) in self.sites.iter() {
+            if self.site_templates[s.template].clear.is_none() {
+                continue;
+            }
+            let rect = (self.placed[e].cell, self.placed[e].footprint);
+            let ((x, y), (w, h)) = rect;
+            if !(x..x + w).contains(&cx) || !(y..y + h).contains(&cy) {
+                continue;
+            }
+            let only = holds_only_piles(&self.cells.objects, n, (x, y, w, h), e, |o| {
+                self.piles.contains_key(&o)
+            });
+            return only.then_some(e);
+        }
+        None
+    }
+
+    /// The nearest free flat cell outside the footprint of `e`, walking out from its edge.
+    pub(super) fn carry_out_cell(&self, e: usize) -> Option<i32> {
+        let n = self.size as i32;
+        let ((x, y), (w, h)) = (self.placed[e].cell, self.placed[e].footprint);
+        let inside = |cell: i32| {
+            (x..x + w).contains(&(cell % n)) && (y..y + h).contains(&(cell / n))
+        };
+        crate::work::destroy::ring_around((x, y, w, h), n)
+            .into_iter()
+            .find_map(|(cx, cy)| self.free_flat_cell(cy * n + cx).filter(|&c| !inside(c)))
+    }
+
     /// `FUN_1400eafe0`: drop resource claims whose citizen lost the task; a lost cell claim
     /// returns before anything is dropped.
     pub(super) fn clear_refresh(&mut self, work: &mut Work) {
@@ -427,5 +463,57 @@ impl Sim<'_, '_> {
                 *self.models_dirty = true;
             }
         }
+    }
+}
+
+
+/// Does the rectangle `(x, y, w, h)` hold no object but `owner` itself and loose piles?
+fn holds_only_piles(
+    objects: &[Option<usize>],
+    n: i32,
+    (x, y, w, h): (i32, i32, i32, i32),
+    owner: usize,
+    is_pile: impl Fn(usize) -> bool,
+) -> bool {
+    (y..y + h).all(|cy| {
+        (x..x + w).all(|cx| match objects[(cy * n + cx) as usize] {
+            None => true,
+            Some(o) => o == owner || is_pile(o),
+        })
+    })
+}
+
+/// Whether a pile that no storage takes is carried out of a stuck footprint.
+///
+/// Deviation: in the original such a pile is never moved, so a building site whose footprint holds
+/// only piles waits until some store has room. With this, a citizen carries the pile to a free
+/// cell outside the footprint and sets it down. Not applied in a `--vanilla` run.
+pub(super) fn carries_out(retail: bool, fits: bool, has_cell: bool) -> bool {
+    !retail && !fits && has_cell
+}
+
+#[cfg(test)]
+mod carry_out_tests {
+    use super::{carries_out, holds_only_piles};
+
+    #[test]
+    fn a_refused_pile_is_carried_out_only_when_the_fix_is_on_and_there_is_room() {
+        assert!(carries_out(false, false, true));
+        assert!(!carries_out(true, false, true), "retail leaves it");
+        assert!(!carries_out(false, true, true), "a store takes it: the usual pickup");
+        assert!(!carries_out(false, false, false), "nowhere to put it");
+    }
+
+    #[test]
+    fn a_footprint_with_a_tree_in_it_is_not_only_piles() {
+        // a 3 x 1 footprint at (1, 0) in a 4-wide map; objects 7 and 8 are piles, 9 a tree
+        let is_pile = |o: usize| o == 7 || o == 8;
+        let piles = [None, Some(7), None, Some(8)];
+        assert!(holds_only_piles(&piles, 4, (1, 0, 3, 1), 99, is_pile));
+        let tree = [None, Some(7), Some(9), Some(8)];
+        assert!(!holds_only_piles(&tree, 4, (1, 0, 3, 1), 99, is_pile));
+        // the site's own object does not count
+        let own = [None, Some(99), None, Some(8)];
+        assert!(holds_only_piles(&own, 4, (1, 0, 3, 1), 99, is_pile));
     }
 }
