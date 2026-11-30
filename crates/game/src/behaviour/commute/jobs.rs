@@ -5,7 +5,7 @@ use super::*;
 impl Sim<'_, '_> {
     /// `FUN_1400db530`: the commute from `home` to a workplace entrance: far without a home or
     /// a way; else the region pair's rank. A pair not yet ranked is ranked now (`FUN_140008830`)
-    /// but counts 0 this time.
+    /// but counts 0 this time (a retail run; with the fixes on it counts what it just stored: OpenBA §6).
     pub(super) fn job_score(
         &mut self,
         ranks: &mut BTreeMap<(i32, i32), i32>,
@@ -28,7 +28,7 @@ impl Sim<'_, '_> {
                     r = self.straight(home, to);
                 }
                 ranks.insert(key, r);
-                0
+                first_cost(crate::fixes::retail(), r)
             }
         };
         if score < 0 {
@@ -188,5 +188,34 @@ impl Sim<'_, '_> {
             }
         }
         self.set_workers(&workers);
+    }
+}
+
+/// What a region pair costs the first time it is asked: the original answers 0 (the nearest
+/// possible), which can seat a citizen at a far workplace. With the fixes on it is the cost just
+/// worked out, the answer every later query of the pair gets.
+///
+/// Deviation: not in the original.
+fn first_cost(retail: bool, computed: i32) -> i32 {
+    if retail {
+        0
+    } else {
+        computed
+    }
+}
+
+#[cfg(test)]
+mod first_cost_tests {
+    use super::first_cost;
+
+    #[test]
+    fn a_new_pair_costs_what_was_worked_out() {
+        assert_eq!(first_cost(false, 57), 57);
+        assert_eq!(
+            first_cost(false, -1),
+            -1,
+            "an unreachable pair stays unreachable"
+        );
+        assert_eq!(first_cost(true, 57), 0);
     }
 }

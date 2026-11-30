@@ -74,7 +74,7 @@ are OpenBA's `docs/retail_bugs.md`.
 | § | Bug |
 |---|---|
 | 3 | A tavern visit can count the wrong good as consumed (**not in the port**: `people/happiness.rs` takes the material before subtracting) |
-| 6 | The employment allocator rates a never-measured commute as free |
+| 6 | The employment allocator rates a never-measured commute as free (**done**: `behaviour/commute/jobs.rs`; unit-tested only) |
 | 11 | A crop field stays in the planting state when its last slots cannot be planted (**done for slots with no walkable neighbor**: `production/farm/planting.rs`; the all-done trigger and a slot only some farmers cannot reach are not handled; unit-tested only) |
 | 14 | Ties in the job and house allocators follow memory addresses |
 | 17 | A building with no absorb component, placed over resources, never finishes while storage is full |
