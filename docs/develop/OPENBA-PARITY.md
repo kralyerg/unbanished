@@ -76,9 +76,9 @@ are OpenBA's `docs/retail_bugs.md`.
 | 3 | A tavern visit can count the wrong good as consumed (**not in the port**: `people/happiness.rs` takes the material before subtracting) |
 | 6 | The employment allocator rates a never-measured commute as free (**done**: `behaviour/commute/jobs.rs`; unit-tested only) |
 | 11 | A crop field stays in the planting state when its last slots cannot be planted (**done for slots with no walkable neighbor**: `production/farm/planting.rs`; the all-done trigger and a slot only some farmers cannot reach are not handled; unit-tested only) |
-| 14 | Ties in the job and house allocators follow memory addresses |
+| 14 | Ties in the job and house allocators follow memory addresses (**not in the port**: the allocator keys its sets by index, in `BTreeSet`/`BTreeMap`) |
 | 17 | A building with no absorb component, placed over resources, never finishes while storage is full |
-| 18 | A synchronous path query waits for every citizen search queued before it |
+| 18 | A synchronous path query waits for every citizen search queued before it (**not in the port**: no pathfinder thread or command queue) |
 | 19 | A citizen who reaches another land zone over water or mountain cannot walk back, and starves |
 | 20 | The Firefighter achievement asks for 20 wells and is awarded at 40 (**done**: `crates/sim/src/achievements.rs`) |
 | 21 | Selecting a crop field, orchard or pasture crashes when the town names a crop it cannot find (**not in the port**: start and load both skip an entry that does not resolve) |
@@ -87,7 +87,7 @@ are OpenBA's `docs/retail_bugs.md`.
 | 25 | A production worker hauls an input to a nearly full workplace, is refused, and carries it back (**done**: `work/produce/cycle.rs`, asks for what the workplace has room for; several workers fetching at once can still overfill; unit-tested only) |
 | 26 | A cancelled building site loses most of its delivered materials (**done**, checked only by unit test of the ring geometry: no game data on this machine to run a cancelled site) |
 | 34 | "Increase priority" ranks behind earlier priorities after a save is loaded (**not in the port**: the index is rebuilt from each job's key; pinned by a test) |
-| 36 | Who acts first, and some choices between equals, follow memory addresses (off by default in OpenBA) |
+| 36 | Who acts first, and some choices between equals, follow memory addresses (off by default in OpenBA) (**mostly not in the port**: entities run by index. Open: the temperature noise is seeded from the clock on a new game and a load, deliberately as the original does, `nature/environment.rs`; the follow-speed, leisure and cleanup picks were not read) |
 
 **Notices, saves and mods**
 
