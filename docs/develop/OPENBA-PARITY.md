@@ -79,7 +79,7 @@ are OpenBA's `docs/retail_bugs.md`.
 | 14 | Ties in the job and house allocators follow memory addresses (**not in the port**: the allocator keys its sets by index, in `BTreeSet`/`BTreeMap`) |
 | 17 | A building with no absorb component, placed over resources, never finishes while storage is full (**done**: `town/storage.rs`, `town/clearing.rs`; a citizen carries a pile no store takes out of a site whose footprint holds only piles; unit-tested at the decision level only, the full scenario was not run) |
 | 18 | A synchronous path query waits for every citizen search queued before it (**not in the port**: no pathfinder thread or command queue) |
-| 19 | A citizen who reaches another land zone over water or mountain cannot walk back, and starves |
+| 19 | A citizen who reaches another land zone over water or mountain cannot walk back, and starves (**done**: `behaviour/stranded.rs`, `behaviour/agents/thinking.rs`, `path/src/pathfind.rs`; trigger and anchor as OpenBA rules them; unit-tested only, no stranded citizen was run) |
 | 20 | The Firefighter achievement asks for 20 wells and is awarded at 40 (**done**: `crates/sim/src/achievements.rs`) |
 | 21 | Selecting a crop field, orchard or pasture crashes when the town names a crop it cannot find (**not in the port**: start and load both skip an entry that does not resolve) |
 | 22 | Nomads whose walk to the town hall fails count as arrived and become citizens where they are stuck (**done**: `people/immigration/nomads.rs`; unit-tested only) |

@@ -60,12 +60,19 @@ impl People<'_, '_> {
         if s.home == home && s.home_slot == slot {
             return;
         }
+        let s_old_home = s.home;
         if let Some(old) = s.home {
             let old_slot = s.home_slot;
             self.remove_resident(old, old_slot, c);
         }
         self.states[c].home = home;
         self.states[c].home_slot = slot;
+        // Deviation: remember the home just lost; a new home forgets it.
+        match (s_old_home, home) {
+            (Some(old), None) => self.states[c].lost_home = Some(old),
+            (_, Some(_)) => self.states[c].lost_home = None,
+            _ => {}
+        }
         if let Some(new) = home {
             self.add_resident(new, slot, c);
         }

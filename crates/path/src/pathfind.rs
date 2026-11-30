@@ -398,6 +398,44 @@ pub fn request(
     finder.find(from, to)
 }
 
+/// The two regions a request over land is refused for: both ends on land (no water or mountain
+/// type in the mask once the end types join it) and in two different non-zero regions. `None` for
+/// every other request, refused or not.
+pub fn zone_refusal(
+    types: &[CellType],
+    region: &[u16],
+    flags: u32,
+    from: i32,
+    to: i32,
+) -> Option<(u16, u16)> {
+    let flags = flags | bit(types[from as usize]) | bit(types[to as usize]);
+    if flags & WATER != 0 {
+        return None;
+    }
+    let (ra, rb) = (region[from as usize], region[to as usize]);
+    (ra != 0 && rb != 0 && ra != rb).then_some((ra, rb))
+}
+
+#[cfg(test)]
+mod zone_refusal_tests {
+    use super::*;
+
+    #[test]
+    fn only_land_to_land_over_two_regions_is_a_zone_refusal() {
+        let land = CellType(2);
+        let types = [land, land, land, land];
+        let region = [1, 1, 2, 0];
+        assert_eq!(zone_refusal(&types, &region, 0xe1f, 0, 2), Some((1, 2)));
+        assert_eq!(zone_refusal(&types, &region, 0xe1f, 0, 1), None, "one region");
+        assert_eq!(zone_refusal(&types, &region, 0xe1f, 0, 3), None, "no region at the end");
+        // water in the mask lets the walk cross: no refusal
+        assert_eq!(zone_refusal(&types, &region, 0xe1f | WATER, 0, 2), None);
+        // an end on water adds the water types to the mask
+        let types = [land, land, CellType(8), land];
+        assert_eq!(zone_refusal(&types, &region, 0xe1f, 0, 2), None);
+    }
+}
+
 /// Of the 8 cells around `cell` whose type is in `mask`, the one nearest (squared cell distance) to
 /// `toward`; the first found wins ties (x outer, y inner).
 ///

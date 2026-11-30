@@ -317,6 +317,13 @@ pub struct Character {
     // +0x40; Game +0x88
     /// Its slot in the characters' tree (`Game`), −1 while in none.
     pub tree_slot: i32,
+    /// The regions of the latest walk refused for lying in another land region: where it stood
+    /// and where the walk was going. Not in the original, not saved.
+    ///
+    /// Deviation: feeds the rescue of a stranded citizen (`behaviour::stranded`).
+    pub refused: Option<(u16, u16)>,
+    /// A rescue walk is out (`behaviour::stranded`): no new activity replaces it. Not saved.
+    pub rescuing: bool,
 }
 
 impl Character {
@@ -334,6 +341,8 @@ impl Character {
             animation: AnimationStack::new(0, 0),
             stack: ActionStack::default(),
             tree_slot: -1,
+            refused: None,
+            rescuing: false,
         }
     }
 

@@ -161,6 +161,10 @@ pub struct CitizenState {
     // +0x238
     /// The home, if any.
     pub home: Option<usize>,
+    /// The home it lost last, until it has another. Not in the original, not saved.
+    ///
+    /// Deviation: the anchor of the rescue of a stranded citizen (`behaviour::stranded`).
+    pub lost_home: Option<usize>,
     /// What it carries.
     pub carried: Storage,
     // +0x1f0

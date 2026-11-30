@@ -164,6 +164,16 @@ impl MoveTo {
         if (d[0] * d[0] + d[1] * d[1]).sqrt() < ARRIVE {
             return Status::Done;
         }
+        // Deviation: remember a walk refused over another land region (`behaviour::stranded`).
+        if let Some(zones) = pathfind::zone_refusal(
+            world.types,
+            world.regions,
+            self.flags,
+            world.cell(ch.position),
+            world.cell(self.target),
+        ) {
+            ch.refused = Some(zones);
+        }
         self.request(ch.position, world);
         self.fresh = self.pending.is_some();
         if self.index < 0 {

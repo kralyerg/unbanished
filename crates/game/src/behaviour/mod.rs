@@ -9,3 +9,4 @@ pub mod character_tree;
 pub mod commute;
 pub mod loiter_order;
 pub mod sounds;
+pub mod stranded;

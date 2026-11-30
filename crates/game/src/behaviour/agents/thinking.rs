@@ -211,6 +211,91 @@ pub(super) fn run(
 }
 
 impl Agents {
+    /// Send citizen `i` back toward his anchor when he is stranded (see
+    /// [`stranded`](super::stranded)). True when a rescue walk is out, so no activity replaces it.
+    ///
+    /// Deviation: the original has no rescue.
+    fn rescue_stranded(
+        &mut self,
+        i: usize,
+        env: &mut Env,
+        entities: &[EntityView],
+        group: &AnimationGroup,
+    ) -> bool {
+        let retail = crate::fixes::retail();
+        if retail {
+            return false;
+        }
+        if self.characters[i].rescuing {
+            if self.characters[i].stack.is_active() {
+                return true;
+            }
+            self.characters[i].rescuing = false;
+        }
+        let Some((from, _)) = self.characters[i].refused else {
+            return false;
+        };
+        let town = TownView {
+            size: env.cells.size,
+            types: &env.cells.types,
+            regions: &self.regions,
+            occupants: &env.cells.occupants,
+            objects: &env.cells.objects,
+            floors: &env.cells.floors,
+            entities,
+            happiness: &env.construction.happiness,
+        };
+        let cell = town.cell_of(self.characters[i].position);
+        let here = self.regions[cell as usize];
+        if here != from {
+            // The record belongs to the region he was in when the walk was refused.
+            self.characters[i].refused = None;
+            return false;
+        }
+        // The anchor: his home, else the home he lost, else the nearest storage building.
+        let state = &self.states[i];
+        let mut anchor = None;
+        for e in [state.home, state.lost_home].into_iter().flatten() {
+            let c = town.entrance(e, env.rng);
+            if 0 <= c && self.regions[c as usize] != 0 {
+                anchor = Some(c);
+                break;
+            }
+        }
+        if anchor.is_none() {
+            let n = env.cells.size as i32;
+            let dist = |c: i32| (c / n - cell / n).pow(2) + (c % n - cell % n).pow(2);
+            anchor = env
+                .sites
+                .iter()
+                .filter_map(|s| {
+                    let c = town.entrance(s.entity, env.rng);
+                    (0 <= c && self.regions[c as usize] != 0).then_some(c)
+                })
+                .min_by_key(|&c| dist(c));
+        }
+        let Some(anchor) = anchor else {
+            return false;
+        };
+        let refused = self.characters[i].refused;
+        let anchor_region = self.regions[anchor as usize];
+        if !crate::behaviour::stranded::is_stranded(retail, here, anchor_region, refused) {
+            return false;
+        }
+        let point =
+            crate::town::floor_ground(&env.cells.floors, env.cells.size, env.terrain, anchor);
+        let ch = &mut self.characters[i];
+        let mut stack = std::mem::take(&mut ch.stack);
+        stack.clear(ch, group, env.storages);
+        let walk = MoveTo::new(point, 1, 0, crate::behaviour::stranded::WADE, 0, -1.0, env.rng);
+        stack.push(ch, group, Action::move_to(walk));
+        ch.stack = stack;
+        ch.refused = None;
+        ch.rescuing = ch.stack.is_active();
+        self.states[i].job = -1;
+        ch.rescuing
+    }
+
     /// `FUN_1401148b0` for citizen `i`.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn think(
@@ -324,6 +409,12 @@ impl Agents {
                     return false;
                 }
                 std::mem::swap(env.rng, rng);
+                // Deviation: a stranded citizen is sent back before any activity
+                // (`behaviour::stranded`).
+                if self.rescue_stranded(i, env, entities, group) {
+                    std::mem::swap(env.rng, rng);
+                    return true;
+                }
                 // `FUN_14011ada0` once for the home-stocking activities.
                 let home_reachable = (a == activity::HOME_FOOD || a == activity::HOME_FUEL) && {
                     let town = TownView {
