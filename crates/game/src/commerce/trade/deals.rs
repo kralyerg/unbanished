@@ -93,7 +93,11 @@ impl Sim<'_, '_> {
                 let v = self.sell_value(e, item.material);
                 let n = item.count - item.reserved;
                 let mut gone = 0;
-                while paid < spent && gone < n {
+                // Deviation (OpenBA §24): the original drains a good worth nothing to this
+                // merchant before it reaches the next, crediting 0 for every unit. With the fixes
+                // on, a good that cannot pay is passed over.
+                let cannot_pay = unpayable(crate::fixes::retail(), v);
+                while !cannot_pay && paid < spent && gone < n {
                     paid += v;
                     gone += 1;
                     *self.trade_value += v;
@@ -368,5 +372,26 @@ impl Sim<'_, '_> {
             return 2;
         }
         1
+    }
+}
+
+/// Is a stored good passed over when the post pays for a purchase? Not in a retail run.
+fn unpayable(retail: bool, price: i32) -> bool {
+    !retail && price <= 0
+}
+
+#[cfg(test)]
+mod payment_tests {
+    use super::unpayable;
+
+    #[test]
+    fn a_good_worth_nothing_does_not_pay() {
+        assert!(unpayable(false, 0));
+        assert!(unpayable(false, -1));
+        assert!(!unpayable(false, 3));
+        assert!(
+            !unpayable(true, 0),
+            "a retail run drains it, as the original does"
+        );
     }
 }

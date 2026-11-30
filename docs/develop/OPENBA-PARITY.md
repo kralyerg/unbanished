@@ -83,8 +83,8 @@ are OpenBA's `docs/retail_bugs.md`.
 | 20 | The Firefighter achievement asks for 20 wells and is awarded at 40 (**done**: `crates/sim/src/achievements.rs`) |
 | 21 | Selecting a crop field, orchard or pasture crashes when the town names a crop it cannot find (**not in the port**: start and load both skip an entry that does not resolve) |
 | 22 | Nomads whose walk to the town hall fails count as arrived and become citizens where they are stuck (**done**: `people/immigration/nomads.rs`; unit-tested only) |
-| 24 | A trading post on auto-trade gives the merchant whole stacks of goods he does not buy |
-| 25 | A production worker hauls an input to a nearly full workplace, is refused, and carries it back |
+| 24 | A trading post on auto-trade gives the merchant whole stacks of goods he does not buy (**done**: `commerce/trade/deals.rs`; unit-tested only) |
+| 25 | A production worker hauls an input to a nearly full workplace, is refused, and carries it back (**done**: `work/produce/cycle.rs`, asks for what the workplace has room for; several workers fetching at once can still overfill; unit-tested only) |
 | 26 | A cancelled building site loses most of its delivered materials (**done**, checked only by unit test of the ring geometry: no game data on this machine to run a cancelled site) |
 | 34 | "Increase priority" ranks behind earlier priorities after a save is loaded (**not in the port**: the index is rebuilt from each job's key; pinned by a test) |
 | 36 | Who acts first, and some choices between equals, follow memory addresses (off by default in OpenBA) |

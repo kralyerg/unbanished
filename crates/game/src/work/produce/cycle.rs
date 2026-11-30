@@ -132,6 +132,22 @@ impl Sim<'_, '_> {
             let carried = &self.states[c].carried;
             let (capacity, used) = (carried.capacity, carried.used(self.materials));
             if size <= capacity - used && used < 1 {
+                // Deviation (OpenBA §25): the original asks for everything the worker can carry
+                // and the workplace refuses a load larger than its room, so the worker carries
+                // it back and comes for it again. With the fixes on, it asks for what both can
+                // take, and an input that no longer fits is passed over.
+                let room = (self.storages[store].capacity
+                    - self.storages[store].used(self.materials))
+                    / size.max(1);
+                let amount = fetch_amount(
+                    crate::fixes::retail(),
+                    room,
+                    (capacity - used) / size.max(1),
+                    self.storages[source_storage].available(material),
+                );
+                if amount == 0 {
+                    continue;
+                }
                 let (target, _) = self.use_point(e, slot);
                 let source_entity = self.storage_sites[found.site].entity;
                 self.haul(
@@ -145,7 +161,7 @@ impl Sim<'_, '_> {
                         source_entity,
                         source: found.target,
                         material,
-                        amount: -1,
+                        amount,
                         param: slot as i32,
                         partial: true,
                         complete_on_pickup: false,
@@ -302,5 +318,31 @@ impl Sim<'_, '_> {
             pw.workers[slot] = Some(c);
         }
         2
+    }
+}
+
+/// How many units of an input a worker is sent for: `-1` (all it can carry) as the original
+/// asks, or, with the fixes on, as many as both the workplace has room for, the worker can
+/// carry and the source holds unreserved (0 when there is no room for one).
+fn fetch_amount(retail: bool, room: i32, can_carry: i32, available: i32) -> i32 {
+    if retail {
+        -1
+    } else {
+        room.min(can_carry).min(available).max(0)
+    }
+}
+
+#[cfg(test)]
+mod fetch_tests {
+    use super::fetch_amount;
+
+    #[test]
+    fn a_worker_fetches_no_more_than_the_workplace_can_take() {
+        assert_eq!(fetch_amount(false, 3, 10, 50), 3);
+        assert_eq!(fetch_amount(false, 30, 10, 50), 10);
+        assert_eq!(fetch_amount(false, 30, 10, 4), 4);
+        assert_eq!(fetch_amount(false, 0, 10, 50), 0);
+        assert_eq!(fetch_amount(false, -2, 10, 50), 0);
+        assert_eq!(fetch_amount(true, 3, 10, 50), -1);
     }
 }
