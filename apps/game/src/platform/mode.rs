@@ -12,6 +12,7 @@ static VANILLA: AtomicBool = AtomicBool::new(false);
 /// Starts a vanilla run.
 pub fn set_vanilla() {
     VANILLA.store(true, Ordering::Relaxed);
+    unbanished_sim::fixes::set_retail(true);
     log::info!("vanilla run: the extensions are off");
 }
 

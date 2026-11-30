@@ -160,3 +160,20 @@ fn saved_achievements_read_back() {
     }
     eprintln!("{met} goals met in the saves");
 }
+
+/// The Firefighter goal asks for 20 wells, as its description says, unless the run is a retail one.
+#[test]
+fn firefighter_asks_for_twenty_wells() {
+    let well = r"Template\Well.rsc:resource";
+    assert_eq!(amount_for(false, 0x19, 10, 40, well), 20);
+    // a retail run keeps the original's number
+    assert_eq!(amount_for(true, 0x19, 10, 40, well), 40);
+    // another template, another number, another statistic or comparison: untouched
+    assert_eq!(
+        amount_for(false, 0x19, 10, 40, r"Template\Farm.rsc:resource"),
+        40
+    );
+    assert_eq!(amount_for(false, 0x19, 10, 30, well), 30);
+    assert_eq!(amount_for(false, 0x05, 10, 40, well), 40);
+    assert_eq!(amount_for(false, 0x19, 8, 40, well), 40);
+}

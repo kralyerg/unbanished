@@ -6,6 +6,7 @@
 
 pub mod achievements;
 pub mod command;
+pub mod fixes;
 pub mod hooks;
 pub mod mods;
 pub mod save_tail;

@@ -116,6 +116,38 @@ pub fn same_reference(a: &str, b: &str) -> bool {
     !b.is_empty() && a.len() == b.len() && a.bytes().zip(b.bytes()).all(|(x, y)| norm(x) == norm(y))
 }
 
+/// The statistic type that counts the finished, standing buildings of one template.
+const STAT_BUILT: i32 = 0x19;
+/// The comparison `>=` as a goal stores it.
+const AT_LEAST: i32 = 10;
+/// What the Firefighter achievement's description asks for ("Build 20 wells in a single town").
+const WELLS_ASKED: i32 = 20;
+/// What its goal in the original's data compares with.
+const WELLS_COMPARED: i32 = 40;
+
+/// The amount a statistic goal compares with. The original's Firefighter goal (at least 40 finished
+/// wells) disagrees with its own description (20). The fix gives that one goal the described
+/// number: any other goal, and a mod's own number for this one, is left alone. Off in a retail run.
+///
+/// Deviation: not in the original. See docs/develop/OPENBA-PARITY.md.
+fn fixed_amount(stat: i32, comparison: i32, amount: i32, template: &str) -> i32 {
+    amount_for(crate::fixes::retail(), stat, comparison, amount, template)
+}
+
+/// [`fixed_amount`] with the choice given.
+fn amount_for(retail: bool, stat: i32, comparison: i32, amount: i32, template: &str) -> i32 {
+    if !retail
+        && stat == STAT_BUILT
+        && comparison == AT_LEAST
+        && amount == WELLS_COMPARED
+        && same(template, r"Template\Well.rsc")
+    {
+        WELLS_ASKED
+    } else {
+        amount
+    }
+}
+
 /// The live entities of the template `r` (the stock manager's `+0x160` by template).
 fn entities<'a>(town: &'a StartingTown, r: &'a str) -> impl Iterator<Item = usize> + 'a {
     town.placed
@@ -197,7 +229,7 @@ pub fn check(
         } => {
             let a = stat(x, archive, *e30, r48, *e78 as u32, *i7c);
             let b = if e38 & 1 == 0 {
-                *amount
+                fixed_amount(*e30, *e38, *amount, r48)
             } else {
                 stat(x, archive, *e34, r60, *e78 as u32, *i7c)
             };

@@ -80,7 +80,7 @@ are OpenBA's `docs/retail_bugs.md`.
 | 17 | A building with no absorb component, placed over resources, never finishes while storage is full |
 | 18 | A synchronous path query waits for every citizen search queued before it |
 | 19 | A citizen who reaches another land zone over water or mountain cannot walk back, and starves |
-| 20 | The Firefighter achievement asks for 20 wells and is awarded at 40 |
+| 20 | The Firefighter achievement asks for 20 wells and is awarded at 40 (**done**: `crates/sim/src/achievements.rs`) |
 | 21 | Selecting a crop field, orchard or pasture crashes when the town names a crop it cannot find |
 | 22 | Nomads whose walk to the town hall fails count as arrived and become citizens where they are stuck |
 | 24 | A trading post on auto-trade gives the merchant whole stacks of goods he does not buy |
@@ -150,6 +150,7 @@ OpenBA's own renderer and may not exist in Un-Banished at all.
 0. **This page, and a shared list of what the fork keeps.** (done: this draft)
 1. **Save tail: read, keep, write.** Done (see Saves).
 2. **The 15 simulation fixes** in the table above, one at a time, each with a test.
+   Switch: `unbanished_sim::fixes::retail()`, set by `--vanilla`; a fix reads it and keeps the original's result when it is on.
 3. **The built-in changes** (`walk_on_ice`, `recipe_skip`, `boat_lane`) and the small per-town flag set.
 4. **Notices, saves and mods fixes.**
 5. **Player-driven features**, most visible first: storage filter, item priority, restricted
